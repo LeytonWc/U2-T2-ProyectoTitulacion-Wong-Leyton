@@ -1,0 +1,251 @@
+{
+  "info": {
+    "name": "U2-T2 - Proyectos de titulación - Wong Leyton",
+    "description": "Pruebas de la API REST /api/proyectos-titulacion. Ejecutar en orden con la aplicación recién iniciada (10 registros iniciales). Datos ficticios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/proyectos-titulacion" },
+    { "key": "id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 GET Listar proyectos (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('10 registros iniciales', () => pm.expect(pm.response.json().length).to.eql(10));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}" }
+    },
+    {
+      "name": "02 GET Consultar por ID (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Código PTI-0001', () => pm.expect(pm.response.json().codigo).to.eql('PTI-0001'));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/1" }
+    },
+    {
+      "name": "03 GET Consultar ID inexistente (404)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/999" }
+    },
+    {
+      "name": "04 POST Crear proyecto (201)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "pm.test('Activo por defecto', () => pm.expect(pm.response.json().estado).to.eql(true));",
+        "pm.collectionVariables.set('id', pm.response.json().id);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sistema de gestión de tutorías académicas con notificaciones\",\n  \"autor\": \"Estudiante Ficticio Uno\",\n  \"tutor\": \"Ing. Tutor Ficticio\",\n  \"modalidad\": \"PROYECTO_INTEGRADOR\",\n  \"fechaInicio\": \"2026-10-05\",\n  \"fechaEntrega\": \"2027-03-26\",\n  \"porcentajeAvance\": 10\n}" }
+      }
+    },
+    {
+      "name": "05 POST Título duplicado (409)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sistema de gestión de tutorías académicas con notificaciones\",\n  \"autor\": \"Otro Estudiante Ficticio\",\n  \"tutor\": \"Ing. Tutor Ficticio\",\n  \"modalidad\": \"PROYECTO_INTEGRADOR\",\n  \"fechaInicio\": \"2026-10-05\",\n  \"fechaEntrega\": \"2027-03-26\",\n  \"porcentajeAvance\": 0\n}" }
+      }
+    },
+    {
+      "name": "06 POST Validación Bean Validation (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+        "pm.test('Detalle por campo', () => pm.expect(pm.response.json().detalles).to.have.property('porcentajeAvance'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Corto\",\n  \"autor\": \"\",\n  \"tutor\": \"Ing. Tutor Ficticio\",\n  \"modalidad\": \"PROYECTO_INTEGRADOR\",\n  \"fechaInicio\": \"2026-10-05\",\n  \"fechaEntrega\": \"2027-03-26\",\n  \"porcentajeAvance\": 150\n}" }
+      }
+    },
+    {
+      "name": "07 POST Regla de negocio: fechas (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Proyecto con fechas inconsistentes de prueba\",\n  \"autor\": \"Estudiante Ficticio Dos\",\n  \"tutor\": \"Ing. Tutor Ficticio\",\n  \"modalidad\": \"ARTICULO_ACADEMICO\",\n  \"fechaInicio\": \"2026-12-01\",\n  \"fechaEntrega\": \"2026-11-01\",\n  \"porcentajeAvance\": 0\n}" }
+      }
+    },
+    {
+      "name": "08 PUT Actualizar completamente (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Todos los campos reemplazados', () => { const j = pm.response.json(); pm.expect(j.modalidad).to.eql('ARTICULO_ACADEMICO'); pm.expect(j.porcentajeAvance).to.eql(50); });"
+      ] } }],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sistema de gestión de tutorías académicas - versión artículo\",\n  \"autor\": \"Estudiante Ficticio Uno\",\n  \"tutor\": \"PhD. Tutora Ficticia\",\n  \"modalidad\": \"ARTICULO_ACADEMICO\",\n  \"fechaInicio\": \"2026-10-05\",\n  \"fechaEntrega\": \"2027-04-30\",\n  \"porcentajeAvance\": 50,\n  \"estado\": true\n}" }
+      }
+    },
+    {
+      "name": "09 PUT Cuerpo incompleto (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request: PUT exige todos los campos', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"porcentajeAvance\": 80\n}" }
+      }
+    },
+    {
+      "name": "10 PUT ID inexistente (404)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/999",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Proyecto inexistente para prueba de error\",\n  \"autor\": \"Estudiante Ficticio\",\n  \"tutor\": \"Ing. Tutor Ficticio\",\n  \"modalidad\": \"EXAMEN_COMPLEXIVO\",\n  \"fechaInicio\": \"2026-10-05\",\n  \"fechaEntrega\": \"2026-12-20\",\n  \"porcentajeAvance\": 0\n}" }
+      }
+    },
+    {
+      "name": "11 PATCH Un atributo (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Solo cambia el avance, el resto se conserva', () => { const j = pm.response.json(); pm.expect(j.porcentajeAvance).to.eql(80); pm.expect(j.tutor).to.eql('PhD. Tutora Ficticia'); pm.expect(j.modalidad).to.eql('ARTICULO_ACADEMICO'); });"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"porcentajeAvance\": 80\n}" }
+      }
+    },
+    {
+      "name": "12 PATCH Varios atributos (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Cambian avance, calificación y tutor', () => { const j = pm.response.json(); pm.expect(j.porcentajeAvance).to.eql(100); pm.expect(j.calificacion).to.eql(9.0); pm.expect(j.tutor).to.eql('Ing. Nuevo Tutor Ficticio'); pm.expect(j.autor).to.eql('Estudiante Ficticio Uno'); });"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"porcentajeAvance\": 100,\n  \"calificacion\": 9.0,\n  \"tutor\": \"Ing. Nuevo Tutor Ficticio\"\n}" }
+      }
+    },
+    {
+      "name": "13 PATCH Regla de negocio: calificación sin 100 % (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/2",
+        "body": { "mode": "raw", "raw": "{\n  \"calificacion\": 8.5\n}" }
+      }
+    },
+    {
+      "name": "14 PATCH Valor inválido (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"calificacion\": 11\n}" }
+      }
+    },
+    {
+      "name": "15 PATCH Título duplicado (409)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/{{id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sistema web para la gestión de turnos en centros de salud rurales\"\n}" }
+      }
+    },
+    {
+      "name": "16 PATCH ID inexistente (404)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/999",
+        "body": { "mode": "raw", "raw": "{\n  \"porcentajeAvance\": 50\n}" }
+      }
+    },
+    {
+      "name": "17 GET Activos (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Todos activos', () => pm.response.json().forEach(p => pm.expect(p.estado).to.eql(true)));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/activos" }
+    },
+    {
+      "name": "18 GET Total (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('11 registros', () => pm.expect(pm.response.json()).to.eql(11));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/total" }
+    },
+    {
+      "name": "19 GET Buscar por título (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Coinciden con el valor', () => pm.response.json().forEach(p => pm.expect(p.titulo.toLowerCase()).to.include('sistema')));"
+      ] } }],
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/buscar?valor=sistema", "host": ["{{baseUrl}}"], "path": ["buscar"], "query": [{ "key": "valor", "value": "sistema" }] } }
+    },
+    {
+      "name": "20 GET Filtrar por modalidad (200)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Solo examen complexivo', () => pm.response.json().forEach(p => pm.expect(p.modalidad).to.eql('EXAMEN_COMPLEXIVO')));"
+      ] } }],
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/filtrar?criterio=EXAMEN_COMPLEXIVO", "host": ["{{baseUrl}}"], "path": ["filtrar"], "query": [{ "key": "criterio", "value": "EXAMEN_COMPLEXIVO" }] } }
+    },
+    {
+      "name": "21 GET Filtrar con criterio inválido (400)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/filtrar?criterio=TESIS_DOCTORAL", "host": ["{{baseUrl}}"], "path": ["filtrar"], "query": [{ "key": "criterio", "value": "TESIS_DOCTORAL" }] } }
+    },
+    {
+      "name": "22 DELETE Eliminar proyecto (204)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+      ] } }],
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/{{id}}" }
+    },
+    {
+      "name": "23 DELETE ID inexistente (404)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/{{id}}" }
+    }
+  ]
+}
